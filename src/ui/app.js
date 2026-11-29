@@ -145,7 +145,7 @@ function applyTheme(theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   const metaTheme = document.getElementById('metaThemeColor');
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#0b1120' : '#f8fafc');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#070b14' : '#f4f7fb');
   }
   try {
     localStorage.setItem(THEME_KEY, theme);
@@ -660,12 +660,16 @@ function renderAll() {
     </div>
   `;
 
+  const heroEl = document.getElementById('heroSection');
+  if (heroEl) heroEl.dataset.tone = res.verdict.tone || 'emerald';
+
   document.getElementById('heroBuyPills').innerHTML = [0.5, 0.4, 0.3]
-    .map((m) => `<span class="buy-pill">MoS ${(m * 100).toFixed(0)}%: ${fmtRp(fv * (1 - m))}</span>`)
+    .map((m) => `<span class="buy-pill"><span class="buy-pill-lbl">MoS ${(m * 100).toFixed(0)}%</span>${fmtRp(fv * (1 - m))}</span>`)
     .join('');
 
   // Anti-Value-Trap Verdict Strip
   const vStrip = document.getElementById('heroVerdictStrip');
+  const vDot = document.getElementById('heroVerdictDot');
   const vBg =
     res.verdict.tone === 'emerald'
       ? 'var(--emerald-soft)'
@@ -679,7 +683,7 @@ function renderAll() {
       ? 'var(--amber)'
       : 'var(--rose)';
   vStrip.style.background = vBg;
-  vStrip.style.borderColor = vCol;
+  if (vDot) vDot.style.background = vCol;
   const vTitleEl = document.getElementById('heroVerdictTitle');
   vTitleEl.textContent = res.verdict.title;
   vTitleEl.style.color = vCol;
@@ -1455,7 +1459,11 @@ function setStep(step, { scroll = false } = {}) {
 function setOutTab(tab) {
   activeOutTab = tab;
   document.querySelectorAll('.out-tab').forEach((b) => {
-    b.classList.toggle('active', b.dataset.outtab === tab);
+    const isAct = b.dataset.outtab === tab;
+    b.classList.toggle('active', isAct);
+    if (isAct && window.innerWidth <= 768 && typeof b.scrollIntoView === 'function') {
+      b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
   });
   document.querySelectorAll('.out-panel').forEach((p) => {
     p.classList.toggle('hidden', p.id !== 'panel-out-' + tab);
@@ -1483,14 +1491,21 @@ document.getElementById('btnTheme').addEventListener('click', () => {
 });
 
 // Stock Picker Dropdown
+const topbarEl = document.querySelector('.topbar');
 const pickerBtn = document.getElementById('btnPicker');
 const pickerDrop = document.getElementById('pickerDropdown');
 const pickerSearch = document.getElementById('inpPickerSearch');
 
+function setPickerOpen(isOpen) {
+  pickerDrop.classList.toggle('hidden', !isOpen);
+  topbarEl?.classList.toggle('picker-open', isOpen);
+  pickerBtn.setAttribute('aria-expanded', String(isOpen));
+}
+
 pickerBtn.addEventListener('click', () => {
-  const open = pickerDrop.classList.toggle('hidden');
-  pickerBtn.setAttribute('aria-expanded', String(!open));
-  if (!open) {
+  const willOpen = pickerDrop.classList.contains('hidden');
+  setPickerOpen(willOpen);
+  if (willOpen) {
     pickerSearch.value = '';
     renderPickerList('');
     pickerSearch.focus();
@@ -1502,7 +1517,7 @@ pickerSearch.addEventListener('input', (e) => renderPickerList(e.target.value));
 document.getElementById('pickerList').addEventListener('click', async (e) => {
   const btn = e.target.closest('.picker-item');
   if (!btn) return;
-  pickerDrop.classList.add('hidden');
+  setPickerOpen(false);
 
   if (btn.dataset.newticker) {
     state = createBlankStock(btn.dataset.newticker);
@@ -1532,7 +1547,7 @@ document.getElementById('pickerList').addEventListener('click', async (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.picker-wrap')) pickerDrop.classList.add('hidden');
+  if (!e.target.closest('.picker-wrap')) setPickerOpen(false);
 });
 
 // Live Buttons
@@ -2758,6 +2773,70 @@ document.getElementById('btnExplainAi').addEventListener('click', async () => {
     btn.innerHTML = '&#10024; Jelaskan Valuasi Ini';
   }
 });
+
+// Swipe-down-to-dismiss on mobile bottom sheets (Pointer Events + velocity)
+(function initModalSheetGestures() {
+  document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+    const card = overlay.querySelector('.modal-card');
+    const grips = [overlay.querySelector('.sheet-handle'), overlay.querySelector('.modal-head')].filter(Boolean);
+    if (!card || !grips.length) return;
+
+    let dragging = false;
+    let activeGrip = null;
+    let startY = 0;
+    let startTime = 0;
+    let lastDy = 0;
+
+    grips.forEach((grip) => {
+      grip.addEventListener('pointerdown', (e) => {
+        if (window.innerWidth > 680 || e.button > 0) return;
+        if (e.target.closest('button, input, select, a')) return;
+        dragging = true;
+        activeGrip = grip;
+        startY = e.clientY;
+        startTime = performance.now();
+        lastDy = 0;
+        card.style.transition = 'none';
+        grip.setPointerCapture?.(e.pointerId);
+      });
+
+      grip.addEventListener('pointermove', (e) => {
+        if (!dragging || activeGrip !== grip) return;
+        const rawDy = e.clientY - startY;
+        // Soft rubber-band resistance above top edge; 1:1 tracking downward
+        lastDy = rawDy >= 0 ? rawDy : rawDy * 0.25;
+        card.style.transform = `translateY(${Math.round(lastDy)}px)`;
+      });
+
+      const endDrag = () => {
+        if (!dragging || activeGrip !== grip) return;
+        dragging = false;
+        activeGrip = null;
+        const elapsed = Math.max(16, performance.now() - startTime);
+        const velocity = lastDy / elapsed;
+        if (lastDy > 95 || velocity > 0.35) {
+          card.style.transition = 'transform 200ms var(--ease-drawer), opacity 180ms ease-out';
+          card.style.transform = 'translateY(100%)';
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+            card.style.transition = '';
+            card.style.transform = '';
+          }, 190);
+        } else {
+          card.style.transition = 'transform 220ms var(--ease-drawer)';
+          card.style.transform = 'translateY(0)';
+          setTimeout(() => {
+            card.style.transition = '';
+            card.style.transform = '';
+          }, 230);
+        }
+      };
+
+      grip.addEventListener('pointerup', endDrag);
+      grip.addEventListener('pointercancel', endDrag);
+    });
+  });
+})();
 
 // Init — Smart Landing opens on Step 3 (Ringkasan & Analisa) for preset
 syncInputsFromState();

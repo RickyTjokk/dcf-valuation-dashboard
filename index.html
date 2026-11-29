@@ -2,11 +2,12 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="DCF Lab" />
-  <meta id="metaThemeColor" name="theme-color" content="#f8fafc" />
+  <meta name="color-scheme" content="light dark" />
+  <meta id="metaThemeColor" name="theme-color" content="#f4f7fb" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>DCF Valuation Lab — Kalkulator Saham Fundamental Beta &amp; 100Y EPS</title>
@@ -68,7 +69,7 @@
             <svg id="themeIcon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           </button>
           <button id="btnSaveWatchlist" type="button" class="btn btn-secondary">Simpan</button>
-          <button id="btnNewStock" type="button" class="btn btn-primary">+ Tambah Emiten</button>
+          <button id="btnNewStock" type="button" class="btn btn-primary">+ <span class="hide-sm">Tambah </span>Emiten</button>
         </div>
       </div>
     </header>
@@ -169,6 +170,7 @@
 
         <!-- Anti-Value-Trap Human Verdict Strip -->
         <div id="heroVerdictStrip" class="verdict-strip mt-3">
+          <span id="heroVerdictDot" class="verdict-dot" aria-hidden="true"></span>
           <strong id="heroVerdictTitle">-</strong>
           <span id="heroVerdictDesc" class="text-muted">-</span>
         </div>
