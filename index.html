@@ -18,165 +18,196 @@
   <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-
-    <!-- TOP NAVIGATION BAR -->
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">
-          <div class="brand-mark">DCF</div>
-          <div class="brand-text">
-            <span class="brand-title">DCF Valuation Lab</span>
-            <span class="brand-sub">Fundamental Beta &bull; 100Y EPS</span>
-          </div>
-        </div>
-
-        <!-- Searchable Stock Selector Pill -->
-        <div class="picker-wrap">
-          <button id="btnPicker" type="button" class="stock-pill" aria-haspopup="listbox" aria-expanded="false">
-            <span id="pillLogo"></span>
-            <span id="pillTicker" class="pill-ticker">BBRI</span>
-            <span class="pill-sep">&middot;</span>
-            <span id="pillName" class="pill-name">Bank Rakyat Indonesia</span>
-            <svg class="icon-sm muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-
-          <div id="pickerDropdown" class="picker-dropdown hidden" role="listbox">
-            <div class="picker-search-box">
-              <input id="inpPickerSearch" type="text" placeholder="Cari ticker (mis. BBRI, BBCA) atau ketik ticker baru..." autocomplete="off" />
+  <div class="hero-atmosphere">
+    <div class="hero-atmo-inner">
+      <!-- FLOATING TRANSLUCENT TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <div class="brand-mark">DCF</div>
+            <div class="brand-text">
+              <span class="brand-title">DCF Valuation Lab</span>
+              <span class="brand-sub">Fundamental Beta &bull; 100Y EPS</span>
             </div>
-            <div id="pickerList" class="picker-list"></div>
+          </div>
+
+          <!-- Center Floating Translucent Pill Navigation (Desktop) -->
+          <nav class="nav-pill-glass" aria-label="Alur Kerja Valuasi">
+            <button type="button" class="step-btn" data-step="step1">
+              <span class="step-num">1</span>
+              <span class="step-label">Data</span>
+            </button>
+            <button type="button" class="step-btn" data-step="step2">
+              <span class="step-num">2</span>
+              <span class="step-label">Asumsi</span>
+            </button>
+            <button type="button" class="step-btn active" data-step="step3">
+              <span class="step-num">3</span>
+              <span class="step-label">Hasil &amp; Analisa</span>
+            </button>
+            <button type="button" class="step-btn step-watchlist" data-step="watchlist">
+              <span class="step-star">&#9733;</span>
+              <span class="step-label">Watchlist</span>
+            </button>
+          </nav>
+
+          <!-- Right: Searchable Stock Selector Pill + Live & Utility Icons -->
+          <div class="topbar-right">
+            <div class="picker-wrap">
+              <button id="btnPicker" type="button" class="stock-pill" aria-haspopup="listbox" aria-expanded="false">
+                <span id="pillLogo"></span>
+                <span id="pillTicker" class="pill-ticker">BBRI</span>
+                <span class="pill-sep">&middot;</span>
+                <span id="pillName" class="pill-name">Bank Rakyat Indonesia</span>
+                <svg class="icon-sm muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+
+              <div id="pickerDropdown" class="picker-dropdown hidden" role="listbox">
+                <div class="picker-search-box">
+                  <input id="inpPickerSearch" type="text" placeholder="Cari ticker (mis. BBRI, BBCA) atau ketik ticker baru..." autocomplete="off" />
+                </div>
+                <div id="pickerList" class="picker-list"></div>
+              </div>
+            </div>
+
+            <div class="live-pill-group">
+              <div id="liveBadge" class="live-pill">
+                <span id="liveDot" class="live-dot"></span>
+                <span id="livePriceText" class="tabular-nums font-bold">Rp 3.100</span>
+                <span id="liveSourceText" class="live-src">Preset</span>
+              </div>
+              <button id="btnRefreshLive" type="button" class="icon-btn glass-icon-btn" title="Ambil Harga & Market Cap Live IDX" aria-label="Refresh Harga Live">
+                <svg id="refreshIcon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </button>
+              <button id="btnLiveSettings" type="button" class="icon-btn glass-icon-btn" title="Pengaturan Live Data & Keamanan AI" aria-label="Pengaturan Live Data & AI">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+              <button id="btnTheme" type="button" class="icon-btn glass-icon-btn" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+                <svg id="themeIcon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- HERO HEADLINE & ACTION ROW -->
+      <div class="hero-headline-row">
+        <div class="hero-headline-left">
+          <div class="hero-live-tag">
+            <span class="hero-live-dot"></span>
+            <span id="heroLiveTagText">IDX &bull; BBRI &bull; DCF 100Y + Fundamental Beta</span>
+          </div>
+          <h1 id="heroStockHeadline" class="hero-headline">BBRI &mdash; Bank Rakyat Indonesia</h1>
+          <p id="heroStockSubtitle" class="hero-headline-sub">Bisnis Sangat Kuat &bull; Fundamental Beta 6 Faktor</p>
+        </div>
+
+        <div class="hero-headline-actions">
+          <div class="seg-group glass-seg" title="Mode Pemula menyembunyikan parameter teknis lanjutan">
+            <button type="button" data-mode="beginner" class="mode-btn active">Pemula</button>
+            <button type="button" data-mode="pro" class="mode-btn">Pro</button>
+          </div>
+          <button id="btnPasteModal" type="button" class="btn btn-glass-ghost">&#10024; AI Smart Input</button>
+          <button id="btnSaveWatchlist" type="button" class="btn btn-glass-ghost">Simpan</button>
+          <button id="btnReset" type="button" class="btn btn-glass-ghost hide-sm">Reset</button>
+          <button id="btnNewStock" type="button" class="btn btn-white-pill">
+            <span>+ Tambah Emiten</span>
+            <span class="white-pill-plus" aria-hidden="true">+</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STALE DATA WARNING BANNER -->
+      <div id="staleBanner" class="stale-banner hidden">
+        <div class="stale-left">
+          <span class="stale-icon">&#9888;</span>
+          <span id="staleBannerText">Data laporan keuangan terakhir masih tahun lama.</span>
+        </div>
+        <button id="btnUpdateStaleAi" type="button" class="btn btn-white-pill btn-sm">&#10024; Update Data via AI</button>
+      </div>
+
+      <!-- HERO VALUATION VERDICT: 4 FROSTED GLASS KPI TILES -->
+      <section id="heroSection" class="hero-card" aria-label="Ringkasan Valuasi Utama">
+        <div id="heroMiniBar" class="hero-mini-bar" role="button" tabindex="0" aria-label="Buka ringkasan valuasi">
+          <div class="hero-mini-left">
+            <span id="heroMiniGrade" class="mini-badge emerald">B</span>
+            <strong id="heroMiniTicker">BBRI</strong>
+            <span class="hero-mini-sep">&middot;</span>
+            <span id="heroMiniFv" class="tabular-nums font-bold">Rp 5.049</span>
+          </div>
+          <div class="hero-mini-right">
+            <span id="heroMiniMos" class="tabular-nums font-bold">38.6%</span>
+            <span id="heroMiniToggle" class="hero-mini-chevron">Detail &#9662;</span>
           </div>
         </div>
 
-        <!-- Live Price Pill -->
-        <div class="live-pill-group">
-          <div id="liveBadge" class="live-pill">
-            <span id="liveDot" class="live-dot"></span>
-            <span id="livePriceText" class="tabular-nums font-bold">Rp 3.100</span>
-            <span id="liveSourceText" class="live-src">Preset</span>
-          </div>
-          <button id="btnRefreshLive" type="button" class="icon-btn" title="Ambil Harga & Market Cap Live IDX" aria-label="Refresh Harga Live">
-            <svg id="refreshIcon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-          </button>
-          <button id="btnLiveSettings" type="button" class="icon-btn" title="Pengaturan Sumber Data Live (Yahoo .JK / Google Finance)" aria-label="Pengaturan Live Data">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
-        </div>
+        <div class="hero-expanded-body">
+          <div class="hero-kpi-grid">
+            <!-- Tile 1: Harga Wajar Final -->
+            <div class="frosted-kpi">
+              <div class="frosted-kpi-top">
+                <span class="frosted-kpi-label">Harga Wajar <span id="heroMethodHint" class="frosted-hint">DCF + Relative</span></span>
+                <span id="upsideLabel" class="frosted-pill emerald tabular-nums">+62.9%</span>
+              </div>
+              <div class="frosted-kpi-bottom">
+                <div>
+                  <div id="kpiFV" class="frosted-kpi-val tabular-nums">Rp 5.049</div>
+                  <div id="kpiFVSub" class="frosted-kpi-sub tabular-nums">Intrinsic: Rp 5.518</div>
+                </div>
+                <div class="spark-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              </div>
+            </div>
 
-        <div class="topbar-actions">
-          <button id="btnTheme" type="button" class="icon-btn" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
-            <svg id="themeIcon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          </button>
-          <button id="btnSaveWatchlist" type="button" class="btn btn-secondary">Simpan</button>
-          <button id="btnNewStock" type="button" class="btn btn-primary">+ <span class="hide-sm">Tambah </span>Emiten</button>
-        </div>
-      </div>
-    </header>
+            <!-- Tile 2: Margin of Safety -->
+            <div class="frosted-kpi">
+              <div class="frosted-kpi-top">
+                <span class="frosted-kpi-label">Margin of Safety</span>
+                <span id="kpiStatusPill" class="frosted-pill emerald">UNDERVALUED</span>
+              </div>
+              <div class="frosted-kpi-bottom">
+                <div>
+                  <div id="kpiMoS" class="frosted-kpi-val tabular-nums">38.6%</div>
+                  <div id="kpiMosSub" class="frosted-kpi-sub tabular-nums">Diskon vs Harga Pasar</div>
+                </div>
+                <div class="spark-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              </div>
+            </div>
 
-    <!-- 3-STEP WORKFLOW STEPPER + WATCHLIST -->
-    <nav class="stepper-bar" aria-label="Alur Kerja Valuasi">
-      <div class="stepper-list">
-        <button type="button" class="step-btn active" data-step="step1">
-          <span class="step-num">1</span>
-          <span class="step-label">Data Keuangan</span>
-        </button>
-        <span class="step-arrow" aria-hidden="true">&rarr;</span>
-        <button type="button" class="step-btn" data-step="step2">
-          <span class="step-num">2</span>
-          <span class="step-label">Risiko &amp; Asumsi</span>
-        </button>
-        <span class="step-arrow" aria-hidden="true">&rarr;</span>
-        <button type="button" class="step-btn" data-step="step3">
-          <span class="step-num">3</span>
-          <span class="step-label">Hasil &amp; Analisa</span>
-        </button>
-        <button type="button" class="step-btn step-watchlist" data-step="watchlist">
-          <span class="step-star">&#9733;</span>
-          <span class="step-label">Watchlist (15+)</span>
-        </button>
-      </div>
-      <div class="stepper-utils">
-        <div class="seg-group" title="Mode Pemula menyembunyikan parameter teknis lanjutan">
-          <button type="button" data-mode="beginner" class="mode-btn active">Pemula</button>
-          <button type="button" data-mode="pro" class="mode-btn">Pro</button>
-        </div>
-        <button id="btnPasteModal" type="button" class="btn btn-ai">&#10024; AI Smart Input</button>
-        <button id="btnReset" type="button" class="btn btn-ghost">Reset</button>
-      </div>
-    </nav>
+            <!-- Tile 3: Kualitas Bisnis -->
+            <div class="frosted-kpi">
+              <div class="frosted-kpi-top">
+                <span class="frosted-kpi-label">Kualitas Bisnis</span>
+                <span id="kpiQualityPill" class="frosted-pill emerald">6-Faktor</span>
+              </div>
+              <div class="frosted-kpi-bottom frosted-quality-row">
+                <div id="heroQualityRing" class="hero-ring-slot"></div>
+                <div>
+                  <div id="kpiQualityLabel" class="frosted-kpi-val-sm">Bisnis Sangat Kuat</div>
+                  <div id="kpiQualitySub" class="frosted-kpi-sub">Fundamental Grade</div>
+                </div>
+              </div>
+            </div>
 
-    <!-- STALE DATA WARNING BANNER -->
-    <div id="staleBanner" class="stale-banner hidden">
-      <div class="stale-left">
-        <span class="stale-icon">&#9888;</span>
-        <span id="staleBannerText">Data laporan keuangan terakhir masih tahun lama.</span>
-      </div>
-      <button id="btnUpdateStaleAi" type="button" class="btn btn-ai btn-sm">&#10024; Update Data via AI</button>
-    </div>
-
-    <!-- HERO VALUATION VERDICT BANNER (ADAPTIVE COMPACT ON MOBILE) -->
-    <section id="heroSection" class="hero-card" aria-label="Ringkasan Valuasi Utama">
-      <div id="heroMiniBar" class="hero-mini-bar" role="button" tabindex="0" aria-label="Buka ringkasan valuasi">
-        <div class="hero-mini-left">
-          <span id="heroMiniGrade" class="mini-badge emerald">B</span>
-          <strong id="heroMiniTicker">BBRI</strong>
-          <span class="text-muted">&middot;</span>
-          <span id="heroMiniFv" class="tabular-nums font-bold">Rp 5.049</span>
-        </div>
-        <div class="hero-mini-right">
-          <span id="heroMiniMos" class="tabular-nums font-bold">38.6%</span>
-          <span id="heroMiniToggle" class="hero-mini-chevron">Detail &#9662;</span>
-        </div>
-      </div>
-
-      <div class="hero-expanded-body">
-        <div class="hero-grid hero-grid-v3">
-          <div class="hero-col-quality">
-            <div class="eyebrow">Kualitas Bisnis</div>
-            <div class="quality-hero-row">
-              <div id="heroQualityRing" class="hero-ring-slot"></div>
-              <div>
-                <div id="kpiQualityLabel" class="quality-hero-label">Bisnis Sangat Kuat</div>
-                <div class="hero-sub">6-Faktor Fundamental</div>
+            <!-- Tile 4: Discount Rate & Beta -->
+            <div class="frosted-kpi">
+              <div class="frosted-kpi-top">
+                <span class="frosted-kpi-label">Discount Rate CAPM</span>
+                <span id="kpiBetaPill" class="frosted-pill emerald tabular-nums">Beta 1.02</span>
+              </div>
+              <div class="frosted-kpi-bottom">
+                <div>
+                  <div id="kpiDRVal" class="frosted-kpi-val tabular-nums">12.11%</div>
+                  <div id="kpiDRSub" class="frosted-kpi-sub tabular-nums">Beta Final: 1.02 &middot; DR: 12.11%</div>
+                </div>
+                <div class="spark-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
               </div>
             </div>
           </div>
-
-          <div class="hero-col-main">
-            <div class="eyebrow">Harga Wajar (Final) <span id="heroMethodHint" class="hint-chip">DCF + Relative</span></div>
-            <div id="kpiFV" class="hero-value tabular-nums">Rp 5.049</div>
-            <div id="kpiFVSub" class="hero-sub tabular-nums">Intrinsic: Rp 5.518 &middot; Relative: Rp 4.580</div>
-          </div>
-
-          <div class="hero-col-mos">
-            <div class="eyebrow">Margin of Safety (Diskon)</div>
-            <div class="mos-row">
-              <span id="kpiMoS" class="mos-value tabular-nums">38.6%</span>
-              <span id="kpiStatusPill" class="status-badge">UNDERVALUED</span>
-            </div>
-            <div id="kpiDRSub" class="hero-sub tabular-nums">Beta Final: 1.02 &middot; Discount Rate: 12.11%</div>
-          </div>
-
-          <div class="hero-col-gauge">
-            <div class="gauge-header">
-              <span class="eyebrow">Posisi Harga vs Nilai Wajar</span>
-              <span id="upsideLabel" class="upside-text tabular-nums">+62.9% Upside</span>
-            </div>
-            <div id="heroGaugeBar" class="mini-gauge-wrap"></div>
-            <div id="heroBuyPills" class="buy-pills tabular-nums mt-2"></div>
-          </div>
         </div>
+      </section>
+    </div>
+  </div>
 
-        <!-- Anti-Value-Trap Human Verdict Strip -->
-        <div id="heroVerdictStrip" class="verdict-strip mt-3">
-          <span id="heroVerdictDot" class="verdict-dot" aria-hidden="true"></span>
-          <strong id="heroVerdictTitle">-</strong>
-          <span id="heroVerdictDesc" class="text-muted">-</span>
-        </div>
-      </div>
-    </section>
-
+  <div class="app-shell">
     <!-- MAIN STEP VIEWS -->
     <main class="main-content">
 
@@ -654,6 +685,90 @@
 
         <!-- OUT 1: OVERVIEW -->
         <div id="panel-out-overview" class="out-panel">
+          <!-- VELORA 3-COLUMN BENTO TOP ROW -->
+          <div class="velora-bento-top mb-4">
+            <!-- Left: Historical Revenue & Profit Chart -->
+            <div class="card bento-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Tren Pendapatan &amp; Laba Historis</h3>
+                  <p class="card-desc">Klik batang/legend untuk lihat pertumbuhan YoY (%) &amp; tren CAGR.</p>
+                </div>
+              </div>
+              <div id="step3HistoryChart" class="chart-wrap"></div>
+            </div>
+
+            <!-- Middle: Segmented Semi-Circle Arc Gauge -->
+            <div class="card bento-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Posisi Harga vs Nilai Wajar</h2>
+                  <p class="card-desc">Diskon Margin of Safety terhadap harga wajar final.</p>
+                </div>
+              </div>
+              <div id="gaugeContainer" class="chart-wrap"></div>
+              <div id="overviewKpiChips" class="chip-row tabular-nums mt-2" style="justify-content:center"></div>
+            </div>
+
+            <!-- Right: Signature Dark Spotlight Card (Zona Beli & Risiko) -->
+            <div class="spotlight-card">
+              <div class="spotlight-head">
+                <div>
+                  <h3 class="spotlight-title">Zona Beli &amp; Risiko</h3>
+                  <p class="spotlight-sub">Target akumulasi &amp; profil keamanan</p>
+                </div>
+                <span id="spotlightGradePill" class="spotlight-live-pill">Grade B</span>
+              </div>
+
+              <div class="spotlight-boxes">
+                <div class="spotlight-box">
+                  <div class="spotlight-box-lbl">Buy MoS 30%</div>
+                  <div id="spotBuy30" class="spotlight-box-val tabular-nums">Rp 3.534</div>
+                  <div id="spotBuy30Sub" class="spotlight-box-sub">Area aman utama</div>
+                </div>
+                <div class="spotlight-box">
+                  <div class="spotlight-box-lbl">Buy MoS 50%</div>
+                  <div id="spotBuy50" class="spotlight-box-val tabular-nums">Rp 2.525</div>
+                  <div id="spotBuy50Sub" class="spotlight-box-sub">Diskon dalam</div>
+                </div>
+              </div>
+
+              <div class="spotlight-bars">
+                <div class="spotlight-bar-row">
+                  <div class="spotlight-bar-head">
+                    <span>ROE Bisnis</span>
+                    <strong id="spotRoeVal" class="tabular-nums">-</strong>
+                  </div>
+                  <div class="spotlight-track">
+                    <div id="spotRoeBar" class="spotlight-fill teal" style="width:65%"></div>
+                  </div>
+                </div>
+                <div class="spotlight-bar-row">
+                  <div class="spotlight-bar-head">
+                    <span>Beta Risiko (0.33–2.00)</span>
+                    <strong id="spotBetaVal" class="tabular-nums">-</strong>
+                  </div>
+                  <div class="spotlight-track">
+                    <div id="spotBetaBar" class="spotlight-fill lavender" style="width:45%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="heroVerdictStrip" class="spotlight-callout">
+                <div class="spotlight-callout-text">
+                  <div class="spotlight-callout-title-row">
+                    <span id="heroVerdictDot" class="verdict-dot" aria-hidden="true"></span>
+                    <strong id="heroVerdictTitle">-</strong>
+                  </div>
+                  <span id="heroVerdictDesc" class="spotlight-callout-desc">-</span>
+                </div>
+                <button id="btnExplainAi" type="button" class="btn btn-spotlight-ai">&#10024; Jelaskan AI &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="aiExplainBox" class="ai-explain-box hidden mb-4"></div>
+
           <!-- 4-CARD MULTI-METHOD VALUATION STRIP -->
           <div class="method-strip mb-4" id="multiMethodStrip"></div>
 
@@ -662,30 +777,6 @@
 
           <!-- KEDALAMAN FUNDAMENTAL & ESTIMASI RETURN 5Y -->
           <div class="card mb-4" id="fundamentalDepthCard"></div>
-
-          <!-- PROPORTIONAL 2-COLUMN BENTO CHARTS -->
-          <div class="bento-grid mb-4">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Posisi Harga vs Zona Valuasi</h2>
-                  <p class="card-desc">Jarak harga pasar ke zona beli (MoS 50% &amp; 30%) dan harga wajar.</p>
-                </div>
-                <div id="overviewKpiChips" class="chip-row tabular-nums"></div>
-              </div>
-              <div id="gaugeContainer" class="chart-wrap"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">Tren Pendapatan &amp; Laba Historis</h3>
-                  <p class="card-desc">Klik/tap batang warna atau legend untuk melihat garis pertumbuhan YoY (%) &amp; tren CAGR.</p>
-                </div>
-              </div>
-              <div id="step3HistoryChart" class="chart-wrap"></div>
-            </div>
-          </div>
 
           <div class="two-col-grid mb-4">
             <div class="card">
@@ -718,10 +809,8 @@
                 <h3 class="card-title">Diagnosis &amp; Penjelasan Ramah Pemula</h3>
                 <p class="card-desc">Ringkasan poin terkuat, risiko terbesar, dan panduan langkah berikutnya.</p>
               </div>
-              <button id="btnExplainAi" type="button" class="btn btn-ai btn-sm">&#10024; Jelaskan Valuasi Ini</button>
             </div>
             <div id="diagnosticContent" class="diag-list"></div>
-            <div id="aiExplainBox" class="ai-explain-box hidden mt-3"></div>
           </div>
         </div>
 
@@ -1051,10 +1140,18 @@
           </div>
 
           <div class="field">
-            <label for="inpGeminiKey">Gemini API Key (Opsional — Mode Browser/Lokal)</label>
-            <input id="inpGeminiKey" type="password" placeholder="AIza... (kosongkan jika sudah set GEMINI_API_KEY di Vercel)" />
+            <label>Keamanan &amp; Status Gemini AI</label>
+            <div id="aiServerStatusBadge" class="ai-security-status">Memeriksa status server AI...</div>
             <p class="text-xs text-muted mt-1">
-              Untuk produksi yang paling aman, simpan <code>GEMINI_API_KEY</code> (Free Tier Google AI Studio) di Environment Variables Vercel. Kolom ini opsional untuk uji coba cepat.
+              <code>GEMINI_API_KEY</code> disimpan 100% di Environment Variables Vercel (tidak pernah dikirim ke browser).
+            </p>
+          </div>
+
+          <div id="aiPinSettingsWrap" class="field">
+            <label for="inpAiPin">AI Access PIN (Opsional — Sesi Tab Ini)</label>
+            <input id="inpAiPin" type="password" autocomplete="off" placeholder="Masukkan AI_ACCESS_PIN jika diaktifkan di Vercel" />
+            <p class="text-xs text-muted mt-1">
+              Disimpan hanya di <code>sessionStorage</code> tab aktif (otomatis terhapus saat tab ditutup). Kosongkan jika <code>AI_ACCESS_PIN</code> tidak diset.
             </p>
           </div>
 
@@ -1079,6 +1176,31 @@
             <button id="btnSaveLiveSettings" type="button" class="btn btn-primary">Simpan Pengaturan</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AI ACCESS PIN PROMPT -->
+  <div id="modalAiPin" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <h3>&#128274; Masukkan AI Access PIN</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close="modalAiPin">Batal</button>
+      </div>
+      <div class="modal-body">
+        <form id="formAiPin" class="form-stack">
+          <p class="text-xs text-muted">
+            Server mengaktifkan <code>AI_ACCESS_PIN</code> untuk melindungi kuota Gemini AI. PIN hanya disimpan sementara selama tab ini terbuka.
+          </p>
+          <div class="field">
+            <label for="inpPromptAiPin">AI Access PIN</label>
+            <input id="inpPromptAiPin" type="password" autocomplete="off" required placeholder="Masukkan PIN akses AI..." />
+          </div>
+          <div class="btn-group justify-end">
+            <button type="submit" class="btn btn-primary">Verifikasi &amp; Lanjutkan &rarr;</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

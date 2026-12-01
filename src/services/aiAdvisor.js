@@ -1,4 +1,4 @@
-import { loadLocalGeminiKey } from './smartParser.js';
+import { getAiSessionPin, clearAiSessionPin } from './smartParser.js';
 
 export function buildLocalExplanation(state, res) {
   const sorted = [...res.factors].sort((a, b) => a.beta - b.beta);
@@ -70,9 +70,9 @@ export async function explainValuationAI(state, res) {
     })),
   };
 
-  const localKey = loadLocalGeminiKey();
+  const sessionPin = getAiSessionPin();
   const headers = { 'Content-Type': 'application/json' };
-  if (localKey) headers['x-gemini-key'] = localKey;
+  if (sessionPin) headers['x-ai-pin'] = sessionPin;
 
   try {
     const resp = await fetch('/api/explain-valuation', {
@@ -80,6 +80,24 @@ export async function explainValuationAI(state, res) {
       headers,
       body: JSON.stringify(payload),
     });
+
+    if (resp.status === 401) {
+      const errJson = await resp.json().catch(() => ({}));
+      if (errJson.pinRequired) {
+        clearAiSessionPin();
+        const err = new Error(errJson.error || 'Masukkan AI Access PIN untuk menggunakan fitur Gemini AI.');
+        err.code = 'PIN_REQUIRED';
+        throw err;
+      }
+    }
+
+    if (resp.status === 429) {
+      const errJson = await resp.json().catch(() => ({}));
+      const err = new Error(errJson.error || 'Terlalu banyak permintaan AI. Coba lagi beberapa saat.');
+      err.code = 'RATE_LIMITED';
+      throw err;
+    }
+
     if (resp.ok) {
       const json = await resp.json();
       if (json.ok && json.data) {
@@ -90,7 +108,9 @@ export async function explainValuationAI(state, res) {
         };
       }
     }
-  } catch {}
+  } catch (err) {
+    if (err?.code === 'PIN_REQUIRED' || err?.code === 'RATE_LIMITED') throw err;
+  }
 
   return buildLocalExplanation(state, res);
 }

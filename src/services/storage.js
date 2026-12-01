@@ -162,6 +162,13 @@ export function runStartupMigration(storage = globalThis?.localStorage) {
     return { ok: false, migrated: false, rolledBack: false, error: 'Storage unavailable' };
   }
 
+  // Security hygiene: purge any legacy client-stored Gemini API key
+  try {
+    if (typeof storage.removeItem === 'function') {
+      storage.removeItem('dcf_lab_gemini_key_v1');
+    }
+  } catch {}
+
   let raw = null;
   try {
     raw = storage.getItem(LEGACY_KEYS.watchlist);

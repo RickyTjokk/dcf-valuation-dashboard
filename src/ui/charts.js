@@ -47,55 +47,83 @@ export function renderQualityRing(container, { score, grade }) {
   `;
 }
 
-export function renderPriceGauge(container, { price, fvFinal }) {
-  const fv = Math.max(1, fvFinal || 0);
-  const p = Math.max(0, price || 0);
-  const buy50 = fv * 0.5;
-  const buy30 = fv * 0.7;
-  const maxScale = Math.max(fv * 1.25, p * 1.12, 1);
+export function renderPriceGauge(container, { price, fvFinal, iv = null, mos = null }) {
+  if (!container) return;
+  const fv = Math.max(1, Number(fvFinal) || 0);
+  const p = Math.max(0, Number(price) || 0);
+  const computedMos = mos !== null && mos !== undefined ? Number(mos) : (fv - p) / fv;
+  const mosPct = computedMos * 100;
 
-  const W = 540;
-  const padX = 22;
-  const usableW = W - padX * 2;
-  const xPos = (val) => Math.max(padX, Math.min(W - padX, padX + (val / maxScale) * usableW));
-  const x50 = xPos(buy50);
-  const x30 = xPos(buy30);
-  const xFv = xPos(fv);
-  const xP = xPos(p);
-  const pillW = 104;
-  const pillX = Math.min(W - pillW - 10, Math.max(10, xP - pillW / 2));
+  const totalSegs = 22;
+  const activeSegs = Math.max(2, Math.min(totalSegs, Math.round((computedMos >= 0 ? Math.max(0.15, 1 - computedMos) : 1) * totalSegs)));
+
+  const toneColor =
+    computedMos >= 0.3
+      ? '#0d9488'
+      : computedMos >= 0
+      ? '#d97706'
+      : '#e11d48';
+  const toneSoft =
+    computedMos >= 0.3
+      ? '#14b8a6'
+      : computedMos >= 0
+      ? '#f59e0b'
+      : '#fb7185';
+
+  const cx = 140;
+  const cy = 122;
+  const rInner = 74;
+  const rOuter = 96;
+  const startDeg = 186;
+  const endDeg = -6;
+  const spanDeg = startDeg - endDeg;
+  const stepDeg = spanDeg / totalSegs;
+
+  let segsSvg = '';
+  for (let i = 0; i < totalSegs; i++) {
+    const a1 = ((startDeg - i * stepDeg - 1.4) * Math.PI) / 180;
+    const a2 = ((startDeg - (i + 1) * stepDeg + 1.4) * Math.PI) / 180;
+    const x1i = cx + rInner * Math.cos(a1);
+    const y1i = cy - rInner * Math.sin(a1);
+    const x1o = cx + rOuter * Math.cos(a1);
+    const y1o = cy - rOuter * Math.sin(a1);
+    const x2o = cx + rOuter * Math.cos(a2);
+    const y2o = cy - rOuter * Math.sin(a2);
+    const x2i = cx + rInner * Math.cos(a2);
+    const y2i = cy - rInner * Math.sin(a2);
+
+    const isActive = i < activeSegs;
+    const fill = isActive ? (i > activeSegs - 4 ? toneSoft : toneColor) : 'var(--surface-subtle)';
+    const opacity = isActive ? (0.72 + (i / totalSegs) * 0.28).toFixed(2) : '1';
+    segsSvg += `<path d="M${x1i.toFixed(1)},${y1i.toFixed(1)} L${x1o.toFixed(1)},${y1o.toFixed(1)} L${x2o.toFixed(1)},${y2o.toFixed(1)} L${x2i.toFixed(1)},${y2i.toFixed(1)} Z" fill="${fill}" opacity="${opacity}" />`;
+  }
+
+  const centerVal = `${mosPct.toFixed(1)}%`;
+  const centerSub = computedMos >= 0 ? 'Diskon (MoS)' : 'Premium di atas Wajar';
+  const fmtLocalRp = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
 
   container.innerHTML = `
-    <svg viewBox="0 0 ${W} 94" class="svg-chart" role="img" aria-label="Posisi Harga Pasar terhadap Zona Valuasi">
-      <defs>
-        <linearGradient id="zoneGreen" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="var(--emerald)" stop-opacity="0.9" />
-          <stop offset="100%" stop-color="var(--emerald)" stop-opacity="0.45" />
-        </linearGradient>
-      </defs>
-      <rect x="${padX}" y="40" width="${Math.max(2, x30 - padX)}" height="12" rx="6" fill="url(#zoneGreen)" />
-      <rect x="${x30}" y="40" width="${Math.max(2, xFv - x30)}" height="12" fill="var(--amber)" opacity="0.55" />
-      <rect x="${xFv}" y="40" width="${Math.max(2, W - padX - xFv)}" height="12" rx="6" fill="var(--rose)" opacity="0.55" />
-
-      <line x1="${x50}" y1="35" x2="${x50}" y2="57" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2,3" />
-      <text x="${x50}" y="71" text-anchor="middle" fill="var(--text-muted)" font-size="10">MoS 50%</text>
-      <text x="${x50}" y="86" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="600">${Math.round(buy50).toLocaleString('id-ID')}</text>
-
-      <line x1="${x30}" y1="35" x2="${x30}" y2="57" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2,3" />
-      <text x="${x30}" y="71" text-anchor="middle" fill="var(--text-muted)" font-size="10">MoS 30%</text>
-      <text x="${x30}" y="86" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="600">${Math.round(buy30).toLocaleString('id-ID')}</text>
-
-      <line x1="${xFv}" y1="33" x2="${xFv}" y2="57" stroke="var(--text)" stroke-width="1.5" />
-      <text x="${xFv}" y="71" text-anchor="middle" fill="var(--text-muted)" font-size="10">Fair (0%)</text>
-      <text x="${xFv}" y="86" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="700">${Math.round(fv).toLocaleString('id-ID')}</text>
-
-      <polygon points="${xP},37 ${xP - 5},28 ${xP + 5},28" fill="var(--primary)" />
-      <line x1="${xP}" y1="37" x2="${xP}" y2="56" stroke="var(--primary)" stroke-width="2.2" />
-      <rect x="${pillX}" y="3" width="${pillW}" height="22" rx="7" fill="var(--primary)" />
-      <text x="${pillX + pillW / 2}" y="17.5" text-anchor="middle" fill="var(--primary-text)" font-size="10.5" font-weight="700">
-        Pasar: Rp ${Math.round(p).toLocaleString('id-ID')}
-      </text>
-    </svg>
+    <div class="arc-gauge-wrap">
+      <svg viewBox="0 0 280 144" class="arc-gauge-svg" role="img" aria-label="Posisi Harga Pasar terhadap Nilai Wajar">
+        ${segsSvg}
+        <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="var(--text)" font-size="26" font-weight="800" font-family="inherit" class="tabular-nums">${escHtml(centerVal)}</text>
+        <text x="${cx}" y="${cy + 2}" text-anchor="middle" fill="var(--text-muted)" font-size="11.5" font-weight="600" font-family="inherit">${escHtml(centerSub)}</text>
+      </svg>
+      <div class="arc-gauge-tray tabular-nums">
+        <div class="arc-tray-item">
+          <span class="arc-tray-lbl"><i class="arc-dot" style="background:var(--text)"></i>Harga Pasar</span>
+          <strong class="arc-tray-val">${fmtLocalRp(p)}</strong>
+        </div>
+        <div class="arc-tray-item">
+          <span class="arc-tray-lbl"><i class="arc-dot" style="background:${toneColor}"></i>Intrinsic DCF</span>
+          <strong class="arc-tray-val">${fmtLocalRp(iv ?? fv)}</strong>
+        </div>
+        <div class="arc-tray-item">
+          <span class="arc-tray-lbl"><i class="arc-dot" style="background:#8b5cf6"></i>Harga Wajar</span>
+          <strong class="arc-tray-val">${fmtLocalRp(fv)}</strong>
+        </div>
+      </div>
+    </div>
   `;
 }
 

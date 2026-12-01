@@ -2,7 +2,7 @@ import { BETA_SCALE, DEFAULT_INF, computeDCF, compareStocks, getStatBadge } from
 import { PRESETS } from '../data/presets15.js';
 import { renderTickerLogoHtml } from '../data/tickerLogos.js';
 import { fetchLiveQuote, loadLiveSettings, saveLiveSettings } from '../services/marketApi.js';
-import { smartExtractFinancials, loadLocalGeminiKey, saveLocalGeminiKey } from '../services/smartParser.js';
+import { smartExtractFinancials, getAiSessionPin, setAiSessionPin, fetchAiStatus } from '../services/smartParser.js';
 import { explainValuationAI } from '../services/aiAdvisor.js';
 import {
   LEGACY_KEYS,
@@ -145,7 +145,7 @@ function applyTheme(theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   const metaTheme = document.getElementById('metaThemeColor');
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#070b14' : '#f4f7fb');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#0d2a32' : '#133d47');
   }
   try {
     localStorage.setItem(THEME_KEY, theme);
@@ -590,12 +590,33 @@ function renderAll() {
     miniMos.style.color = res.mos >= 0.3 ? 'var(--emerald)' : res.mos >= 0 ? 'var(--amber)' : 'var(--rose)';
   }
 
-  // HERO VALUATION VERDICT (2-SIDED: QUALITY RING + VALUATION)
+  // Atmospheric Hero Headline
+  const liveTagEl = document.getElementById('heroLiveTagText');
+  if (liveTagEl) {
+    liveTagEl.textContent = `IDX · ${state.ticker || 'NEW'} · DCF 100Y + Fundamental Beta`;
+  }
+  const headlineEl = document.getElementById('heroStockHeadline');
+  if (headlineEl) {
+    headlineEl.textContent = `${state.ticker || 'NEW'} — ${state.name || 'Emiten Baru'}`;
+  }
+  const subtitleEl = document.getElementById('heroStockSubtitle');
+  if (subtitleEl) {
+    subtitleEl.textContent = `${res.qualityLabel} · ${res.verdict.title}`;
+  }
+
+  // HERO VALUATION VERDICT (4 FROSTED KPI TILES)
   renderQualityRing(document.getElementById('heroQualityRing'), {
     score: res.qualityScore,
     grade: res.qualityGrade,
   });
   document.getElementById('kpiQualityLabel').textContent = res.qualityLabel;
+  const qualityPill = document.getElementById('kpiQualityPill');
+  if (qualityPill) {
+    qualityPill.textContent = `Grade ${res.qualityGrade} · ${res.qualityScore}/100`;
+    qualityPill.className = `frosted-pill ${
+      res.qualityGrade === 'A' || res.qualityGrade === 'B' ? 'emerald' : res.qualityGrade === 'C' ? 'amber' : 'rose'
+    }`;
+  }
 
   const activeNames = ['DCF'];
   const subParts = [`DCF: ${fmtRp(res.iv)}`];
@@ -617,72 +638,86 @@ function renderAll() {
   document.getElementById('kpiFVSub').textContent =
     subParts.length > 1
       ? subParts.join(' · ')
-      : `Intrinsic DCF 100Y (Implied P/E ${res.impliedPe.toFixed(1)}x)`;
+      : `Intrinsic DCF 100Y (P/E ${res.impliedPe.toFixed(1)}x)`;
 
+  const p = Number(state.price) || 0;
   const mosEl = document.getElementById('kpiMoS');
   mosEl.textContent = fmtPct(res.mos, 1);
-  mosEl.style.color = res.mos >= 0.3 ? 'var(--emerald)' : res.mos >= 0 ? 'var(--amber)' : 'var(--rose)';
+
+  const mosSubEl = document.getElementById('kpiMosSub');
+  if (mosSubEl) {
+    mosSubEl.textContent = p > 0 ? `Harga Pasar: ${fmtRp(p)}` : 'Diskon vs Harga Pasar';
+  }
 
   const pill = document.getElementById('kpiStatusPill');
   if (res.mos >= 0.3) {
     pill.textContent = 'UNDERVALUED';
-    pill.style.background = 'var(--emerald-soft)';
-    pill.style.color = 'var(--emerald)';
+    pill.className = 'frosted-pill emerald';
   } else if (res.mos >= 0) {
     pill.textContent = 'FAIR VALUE';
-    pill.style.background = 'var(--amber-soft)';
-    pill.style.color = 'var(--amber)';
+    pill.className = 'frosted-pill amber';
   } else {
     pill.textContent = 'OVERVALUED';
-    pill.style.background = 'var(--rose-soft)';
-    pill.style.color = 'var(--rose)';
+    pill.className = 'frosted-pill rose';
   }
 
-  document.getElementById('kpiDRSub').textContent = `Beta Final: ${res.betaFinal.toFixed(2)} · Discount Rate: ${(res.dr * 100).toFixed(2)}%`;
+  const drValEl = document.getElementById('kpiDRVal');
+  if (drValEl) drValEl.textContent = `${(res.dr * 100).toFixed(2)}%`;
+  const betaPill = document.getElementById('kpiBetaPill');
+  if (betaPill) {
+    betaPill.textContent = `Beta ${res.betaFinal.toFixed(2)}`;
+    betaPill.className = `frosted-pill ${res.betaFinal <= 1.0 ? 'emerald' : res.betaFinal <= 1.35 ? 'amber' : 'rose'} tabular-nums`;
+  }
+  document.getElementById('kpiDRSub').textContent = `Beta Avg: ${res.betaAvg.toFixed(2)} · Adj: ${(state.betaAdj >= 0 ? '+' : '')}${Number(state.betaAdj || 0).toFixed(2)}`;
 
-  const p = Number(state.price) || 0;
   const upside = p > 0 ? ((res.fvFinal - p) / p) * 100 : 0;
   const upEl = document.getElementById('upsideLabel');
-  upEl.textContent = upside >= 0 ? `+${upside.toFixed(1)}% Upside` : `${upside.toFixed(1)}% Premium`;
-  upEl.style.color = upside >= 30 ? 'var(--emerald)' : upside >= 0 ? 'var(--amber)' : 'var(--rose)';
+  upEl.textContent = upside >= 0 ? `+${upside.toFixed(1)}%` : `${upside.toFixed(1)}%`;
+  upEl.className = `frosted-pill ${upside >= 30 ? 'emerald' : upside >= 0 ? 'amber' : 'rose'} tabular-nums`;
 
   const fv = Math.max(1, res.fvFinal);
-  const ratio = Math.min(100, Math.max(4, (p / (fv * 1.2)) * 100));
-  const fvMark = Math.min(95, Math.max(10, (fv / (fv * 1.2)) * 100));
-  document.getElementById('heroGaugeBar').innerHTML = `
-    <div style="position:relative;height:10px;border-radius:999px;background:var(--surface-subtle);overflow:visible;margin:6px 0 4px">
-      <div style="width:${ratio}%;height:100%;border-radius:999px;background:${res.mos >= 0.3 ? 'var(--emerald)' : res.mos >= 0 ? 'var(--amber)' : 'var(--rose)'}"></div>
-      <div title="Fair Value" style="position:absolute;left:${fvMark}%;top:-3px;width:2px;height:16px;background:var(--text)"></div>
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted)" class="tabular-nums">
-      <span>Pasar: ${fmtRp(p)}</span>
-      <span>Wajar: ${fmtRp(fv)}</span>
-    </div>
-  `;
-
   const heroEl = document.getElementById('heroSection');
   if (heroEl) heroEl.dataset.tone = res.verdict.tone || 'emerald';
 
-  document.getElementById('heroBuyPills').innerHTML = [0.5, 0.4, 0.3]
-    .map((m) => `<span class="buy-pill"><span class="buy-pill-lbl">MoS ${(m * 100).toFixed(0)}%</span>${fmtRp(fv * (1 - m))}</span>`)
-    .join('');
+  // Signature Dark Spotlight Card bindings
+  const spotGrade = document.getElementById('spotlightGradePill');
+  if (spotGrade) {
+    spotGrade.textContent = `Grade ${res.qualityGrade}`;
+  }
+  const buy30Val = fv * 0.7;
+  const buy50Val = fv * 0.5;
+  const spotBuy30 = document.getElementById('spotBuy30');
+  if (spotBuy30) spotBuy30.textContent = fmtRp(buy30Val);
+  const spotBuy30Sub = document.getElementById('spotBuy30Sub');
+  if (spotBuy30Sub) {
+    spotBuy30Sub.textContent = p > 0 && p <= buy30Val ? 'Tercapai ✓' : 'Area aman utama';
+  }
+  const spotBuy50 = document.getElementById('spotBuy50');
+  if (spotBuy50) spotBuy50.textContent = fmtRp(buy50Val);
+  const spotBuy50Sub = document.getElementById('spotBuy50Sub');
+  if (spotBuy50Sub) {
+    spotBuy50Sub.textContent = p > 0 && p <= buy50Val ? 'Tercapai ✓' : 'Diskon dalam';
+  }
 
-  // Anti-Value-Trap Verdict Strip
-  const vStrip = document.getElementById('heroVerdictStrip');
+  const roePct = (Number(state.roe) || 0) * 100;
+  const spotRoeVal = document.getElementById('spotRoeVal');
+  if (spotRoeVal) spotRoeVal.textContent = `${roePct.toFixed(1)}%`;
+  const spotRoeBar = document.getElementById('spotRoeBar');
+  if (spotRoeBar) spotRoeBar.style.width = `${Math.max(8, Math.min(100, (roePct / 30) * 100)).toFixed(0)}%`;
+
+  const spotBetaVal = document.getElementById('spotBetaVal');
+  if (spotBetaVal) spotBetaVal.textContent = res.betaFinal.toFixed(2);
+  const spotBetaBar = document.getElementById('spotBetaBar');
+  if (spotBetaBar) spotBetaBar.style.width = `${Math.max(10, Math.min(100, ((res.betaFinal - 0.33) / 1.67) * 100)).toFixed(0)}%`;
+
+  // Anti-Value-Trap Verdict Callout inside Spotlight Card
   const vDot = document.getElementById('heroVerdictDot');
-  const vBg =
-    res.verdict.tone === 'emerald'
-      ? 'var(--emerald-soft)'
-      : res.verdict.tone === 'amber'
-      ? 'var(--amber-soft)'
-      : 'var(--rose-soft)';
   const vCol =
     res.verdict.tone === 'emerald'
       ? 'var(--emerald)'
       : res.verdict.tone === 'amber'
       ? 'var(--amber)'
       : 'var(--rose)';
-  vStrip.style.background = vBg;
   if (vDot) vDot.style.background = vCol;
   const vTitleEl = document.getElementById('heroVerdictTitle');
   vTitleEl.textContent = res.verdict.title;
@@ -868,6 +903,8 @@ function renderOverviewOut(res) {
   renderPriceGauge(document.getElementById('gaugeContainer'), {
     price: state.price,
     fvFinal: res.fvFinal,
+    iv: res.iv,
+    mos: res.mos,
   });
 
   renderHistoryChart(document.getElementById('step3HistoryChart'), { history: state.history });
@@ -2237,7 +2274,28 @@ function renderAiPreview(result) {
   }
 }
 
-document.getElementById('btnRunAiParse').addEventListener('click', async () => {
+let pendingAiPinRetry = null;
+
+function openAiPinPrompt(retryFn) {
+  pendingAiPinRetry = retryFn;
+  const inp = document.getElementById('inpPromptAiPin');
+  if (inp) inp.value = '';
+  document.getElementById('modalAiPin').classList.remove('hidden');
+  setTimeout(() => inp?.focus(), 60);
+}
+
+document.getElementById('formAiPin')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const pin = document.getElementById('inpPromptAiPin').value.trim();
+  if (!pin) return showToast('Masukkan AI Access PIN');
+  setAiSessionPin(pin);
+  document.getElementById('modalAiPin').classList.add('hidden');
+  const retry = pendingAiPinRetry;
+  pendingAiPinRetry = null;
+  if (typeof retry === 'function') retry();
+});
+
+async function runAiParseAction() {
   const text = document.getElementById('txtAiInput').value;
   if (!text.trim() && !pendingImageBase64) {
     return showToast('Tempel teks data atau screenshot terlebih dahulu');
@@ -2256,12 +2314,19 @@ document.getElementById('btnRunAiParse').addEventListener('click', async () => {
     });
     renderAiPreview(result);
   } catch (err) {
-    showToast(err.message || 'Gagal memproses data');
+    if (err?.code === 'PIN_REQUIRED') {
+      showToast('Masukkan AI Access PIN untuk melanjutkan');
+      openAiPinPrompt(runAiParseAction);
+    } else {
+      showToast(err.message || 'Gagal memproses data');
+    }
   } finally {
     btn.disabled = false;
     btn.innerHTML = '&#10024; Proses &amp; Rapikan Data';
   }
-});
+}
+
+document.getElementById('btnRunAiParse').addEventListener('click', runAiParseAction);
 
 document.getElementById('btnApplyAiData').addEventListener('click', () => {
   if (!pendingAiData) return;
@@ -2320,15 +2385,37 @@ document.getElementById('btnLoadJson').addEventListener('click', () => {
   }
 });
 
-// Live & AI Settings Modal
-document.getElementById('btnLiveSettings').addEventListener('click', () => {
+// Live & AI Security Settings Modal
+document.getElementById('btnLiveSettings').addEventListener('click', async () => {
   const s = loadLiveSettings();
   document.getElementById('selLiveProvider').value = s.provider;
   document.getElementById('inpGasUrl').value = s.gasUrl || '';
-  document.getElementById('inpGeminiKey').value = loadLocalGeminiKey();
+  document.getElementById('inpAiPin').value = getAiSessionPin();
   document.getElementById('chkAutoSync').checked = !!s.autoSyncOnSelect;
   document.getElementById('chkSyncEpsBvps').checked = !!s.syncEpsBvps;
+
+  const badgeEl = document.getElementById('aiServerStatusBadge');
+  if (badgeEl) {
+    badgeEl.textContent = 'Memeriksa status server AI...';
+    badgeEl.className = 'ai-security-status';
+  }
   document.getElementById('modalLive').classList.remove('hidden');
+
+  const status = await fetchAiStatus();
+  if (badgeEl) {
+    if (status.unreachable) {
+      badgeEl.textContent = 'Mode Lokal / Offline (Smart Parser Lokal aktif)';
+      badgeEl.className = 'ai-security-status warn';
+    } else if (status.configured) {
+      badgeEl.textContent = status.pinRequired
+        ? '✓ Gemini AI Server Aktif (Terenkripsi di Vercel + PIN Aktif)'
+        : '✓ Gemini AI Server Aktif (Terenkripsi di Vercel)';
+      badgeEl.className = 'ai-security-status ok';
+    } else {
+      badgeEl.textContent = '⚠ GEMINI_API_KEY belum diset di Vercel (pakai Smart Parser Lokal)';
+      badgeEl.className = 'ai-security-status warn';
+    }
+  }
 });
 
 document.getElementById('btnSaveLiveSettings').addEventListener('click', () => {
@@ -2338,9 +2425,9 @@ document.getElementById('btnSaveLiveSettings').addEventListener('click', () => {
     autoSyncOnSelect: document.getElementById('chkAutoSync').checked,
     syncEpsBvps: document.getElementById('chkSyncEpsBvps').checked,
   });
-  saveLocalGeminiKey(document.getElementById('inpGeminiKey').value);
+  setAiSessionPin(document.getElementById('inpAiPin').value);
   document.getElementById('modalLive').classList.add('hidden');
-  showToast('Pengaturan Live Data & AI disimpan');
+  showToast('Pengaturan Live Data & Keamanan AI disimpan');
 });
 
 document.getElementById('btnResetPresetPrices').addEventListener('click', () => {
@@ -2737,7 +2824,7 @@ document.querySelectorAll('.gpreset-btn').forEach((btn) =>
 );
 
 // V3: AI Jelaskan Valuasi Ini (Gemini 3.1 Flash-Lite + Local Coach Fallback)
-document.getElementById('btnExplainAi').addEventListener('click', async () => {
+async function runExplainAiAction() {
   const btn = document.getElementById('btnExplainAi');
   const box = document.getElementById('aiExplainBox');
   btn.disabled = true;
@@ -2766,13 +2853,21 @@ document.getElementById('btnExplainAi').addEventListener('click', async () => {
         <p>${escHtml(out.data.nextSteps)}</p>
       </div>
     `;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
-    showToast(err.message || 'Gagal membuat penjelasan');
+    if (err?.code === 'PIN_REQUIRED') {
+      showToast('Masukkan AI Access PIN untuk melanjutkan');
+      openAiPinPrompt(runExplainAiAction);
+    } else {
+      showToast(err.message || 'Gagal membuat penjelasan');
+    }
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '&#10024; Jelaskan Valuasi Ini';
+    btn.innerHTML = '&#10024; Jelaskan AI &rarr;';
   }
-});
+}
+
+document.getElementById('btnExplainAi').addEventListener('click', runExplainAiAction);
 
 // Swipe-down-to-dismiss on mobile bottom sheets (Pointer Events + velocity)
 (function initModalSheetGestures() {

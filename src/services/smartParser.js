@@ -6,22 +6,43 @@
 
 import { DEFAULT_INF } from '../engine/dcfEngine.js';
 
-const GEMINI_KEY_STORAGE = 'dcf_lab_gemini_key_v1';
+const AI_PIN_SESSION_STORAGE = 'dcf_lab_ai_pin_v1';
 
-export function loadLocalGeminiKey() {
+export function getAiSessionPin() {
   try {
-    return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+    return sessionStorage.getItem(AI_PIN_SESSION_STORAGE) || '';
   } catch {
     return '';
   }
 }
 
-export function saveLocalGeminiKey(key) {
+export function setAiSessionPin(pin) {
   try {
-    const clean = String(key || '').trim();
-    if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
-    else localStorage.removeItem(GEMINI_KEY_STORAGE);
+    const clean = String(pin || '').trim();
+    if (clean) sessionStorage.setItem(AI_PIN_SESSION_STORAGE, clean);
+    else sessionStorage.removeItem(AI_PIN_SESSION_STORAGE);
   } catch {}
+}
+
+export function clearAiSessionPin() {
+  try {
+    sessionStorage.removeItem(AI_PIN_SESSION_STORAGE);
+  } catch {}
+}
+
+export async function fetchAiStatus() {
+  try {
+    const resp = await fetch('/api/ai-status', { cache: 'no-store' });
+    if (!resp.ok) return { configured: false, pinRequired: false, unreachable: true };
+    const json = await resp.json();
+    return {
+      configured: Boolean(json?.configured),
+      pinRequired: Boolean(json?.pinRequired),
+      unreachable: false,
+    };
+  } catch {
+    return { configured: false, pinRequired: false, unreachable: true };
+  }
 }
 
 /**
@@ -442,9 +463,9 @@ export function normalizeParsedResult(raw) {
  * Main entry point called by UI: tries Gemini 3.1 Flash-Lite API first, falls back to Local Smart Parser
  */
 export async function smartExtractFinancials({ text = '', imageBase64 = '', mimeType = 'image/png', currentTicker = '' }) {
-  const localKey = loadLocalGeminiKey();
+  const sessionPin = getAiSessionPin();
   const headers = { 'Content-Type': 'application/json' };
-  if (localKey) headers['x-gemini-key'] = localKey;
+  if (sessionPin) headers['x-ai-pin'] = sessionPin;
 
   try {
     const resp = await fetch('/api/parse-financials', {
@@ -452,6 +473,23 @@ export async function smartExtractFinancials({ text = '', imageBase64 = '', mime
       headers,
       body: JSON.stringify({ text, imageBase64, mimeType, currentTicker }),
     });
+
+    if (resp.status === 401) {
+      const errJson = await resp.json().catch(() => ({}));
+      if (errJson.pinRequired) {
+        clearAiSessionPin();
+        const err = new Error(errJson.error || 'Masukkan AI Access PIN untuk menggunakan fitur Gemini AI.');
+        err.code = 'PIN_REQUIRED';
+        throw err;
+      }
+    }
+
+    if (resp.status === 429) {
+      const errJson = await resp.json().catch(() => ({}));
+      const err = new Error(errJson.error || 'Terlalu banyak permintaan AI. Coba lagi beberapa saat.');
+      err.code = 'RATE_LIMITED';
+      throw err;
+    }
 
     if (resp.ok) {
       const res = await resp.json();
@@ -464,7 +502,7 @@ export async function smartExtractFinancials({ text = '', imageBase64 = '', mime
       }
       if (res.fallback) {
         if (!text.trim() && imageBase64) {
-          throw new Error('Pembacaan screenshot membutuhkan GEMINI_API_KEY (Free Tier Google AI Studio). Tambahkan di Vercel atau Pengaturan.');
+          throw new Error('Pembacaan screenshot membutuhkan GEMINI_API_KEY di Environment Variables Vercel.');
         }
         const local = parseFinancialTextLocal(text);
         const norm = normalizeParsedResult(local);
@@ -473,6 +511,7 @@ export async function smartExtractFinancials({ text = '', imageBase64 = '', mime
       }
     }
   } catch (err) {
+    if (err?.code === 'PIN_REQUIRED' || err?.code === 'RATE_LIMITED') throw err;
     if (!text.trim() && imageBase64) throw err;
   }
 

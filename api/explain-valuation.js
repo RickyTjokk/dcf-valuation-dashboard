@@ -29,15 +29,20 @@ Berikan 4 bagian singkat (masing-masing maksimal 2 kalimat padat):
 4. "nextSteps": Langkah praktis sebelum memutuskan beli (misal tunggu MoS tertentu, cek laporan keuangan terbaru, atau cek prospek industri).
 Jangan memberi ajakan membeli secara mutlak ("pasti cuan"), selalu jaga nada edukatif.`;
 
+import { enforceAiSecurity } from './_security.js';
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Gunakan POST' });
 
+  if (!enforceAiSecurity(req, res)) {
+    return;
+  }
+
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   if (!body.ticker) return res.status(400).json({ error: 'Data emiten tidak lengkap' });
 
-  const headerKey = req.headers['x-gemini-key'] ? String(req.headers['x-gemini-key']).trim() : '';
-  const apiKey = process.env.GEMINI_API_KEY || headerKey;
+  const apiKey = process.env.GEMINI_API_KEY ? String(process.env.GEMINI_API_KEY).trim() : '';
 
   if (!apiKey) {
     return res.status(200).json({

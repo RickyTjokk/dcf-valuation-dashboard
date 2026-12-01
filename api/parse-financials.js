@@ -99,6 +99,8 @@ async function callGemini(model, apiKey, parts) {
   return JSON.parse(textOut);
 }
 
+import { enforceAiSecurity } from './_security.js';
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
@@ -111,12 +113,15 @@ export default async function handler(req, res) {
   const mimeType = body.mimeType ? String(body.mimeType) : 'image/png';
   const currentTicker = body.currentTicker ? String(body.currentTicker) : '';
 
+  if (!enforceAiSecurity(req, res, { imageBase64 })) {
+    return;
+  }
+
   if (!text && !imageBase64) {
     return res.status(400).json({ error: 'Masukkan teks data keuangan atau tempel screenshot terlebih dahulu.' });
   }
 
-  const headerKey = req.headers['x-gemini-key'] ? String(req.headers['x-gemini-key']).trim() : '';
-  const apiKey = process.env.GEMINI_API_KEY || headerKey;
+  const apiKey = process.env.GEMINI_API_KEY ? String(process.env.GEMINI_API_KEY).trim() : '';
 
   if (!apiKey) {
     return res.status(200).json({
