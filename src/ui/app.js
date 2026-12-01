@@ -2933,9 +2933,135 @@ document.getElementById('btnExplainAi').addEventListener('click', runExplainAiAc
   });
 })();
 
-// Init — Smart Landing opens on Step 3 (Ringkasan & Analisa) for preset
-syncInputsFromState();
-setStep('step3');
-setOutTab('overview');
-renderAll();
+// =========================================================================
+// FULL-APP PASSCODE GATE (SERVER-VERIFIED VIA SIGNED HTTPONLY COOKIE)
+// =========================================================================
+let appBooted = false;
+
+function bootAppOnce() {
+  if (!appBooted) {
+    appBooted = true;
+    syncInputsFromState();
+    setStep('step3');
+    setOutTab('overview');
+  }
+  renderAll();
+}
+
+function showLockScreen(errMsg = '') {
+  document.body.dataset.auth = 'locked';
+  const screen = document.getElementById('appLockScreen');
+  const errEl = document.getElementById('lockErrorMsg');
+  const inp = document.getElementById('inpAppPasscode');
+  screen?.classList.remove('hidden');
+  if (errEl) {
+    if (errMsg) {
+      errEl.textContent = errMsg;
+      errEl.classList.remove('hidden');
+    } else {
+      errEl.classList.add('hidden');
+    }
+  }
+  if (inp) {
+    inp.value = '';
+    setTimeout(() => inp.focus(), 60);
+  }
+}
+
+function unlockDashboard(isProtected = false) {
+  document.body.dataset.auth = 'unlocked';
+  document.getElementById('appLockScreen')?.classList.add('hidden');
+  document.getElementById('btnLockApp')?.classList.toggle('hidden', !isProtected);
+  bootAppOnce();
+}
+
+document.getElementById('btnTogglePasscodeVis')?.addEventListener('click', () => {
+  const inp = document.getElementById('inpAppPasscode');
+  if (!inp) return;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+});
+
+document.getElementById('formAppLock')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const inp = document.getElementById('inpAppPasscode');
+  const btn = document.getElementById('btnUnlockApp');
+  const errEl = document.getElementById('lockErrorMsg');
+  const card = document.querySelector('#appLockScreen .lock-card');
+  const passcode = (inp?.value || '').trim();
+  const remember = Boolean(document.getElementById('chkRememberDevice')?.checked);
+
+  if (!passcode) return;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Memeriksa...';
+  }
+  errEl?.classList.add('hidden');
+
+  try {
+    const resp = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode, remember }),
+    });
+    const json = await resp.json().catch(() => ({}));
+
+    if (resp.ok && json.authenticated) {
+      unlockDashboard(Boolean(json.protected));
+      return;
+    }
+
+    if (errEl) {
+      errEl.textContent = json.error || 'Passcode salah.';
+      errEl.classList.remove('hidden');
+    }
+    if (card) {
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+    }
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+  } catch {
+    if (errEl) {
+      errEl.textContent = 'Gagal menghubungi server autentikasi.';
+      errEl.classList.remove('hidden');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = 'Buka Dashboard &rarr;';
+    }
+  }
+});
+
+document.getElementById('btnLockApp')?.addEventListener('click', async () => {
+  try {
+    await fetch('/api/auth', { method: 'DELETE' });
+  } catch {}
+  showLockScreen();
+});
+
+async function initAuthGate() {
+  try {
+    const resp = await fetch('/api/auth', { cache: 'no-store' });
+    const ct = resp.headers.get('content-type') || '';
+    if (!resp.ok || !ct.includes('application/json')) {
+      unlockDashboard(false);
+      return;
+    }
+    const json = await resp.json();
+    if (json.protected && !json.authenticated) {
+      showLockScreen();
+      return;
+    }
+    unlockDashboard(Boolean(json.protected));
+  } catch {
+    unlockDashboard(false);
+  }
+}
+
+initAuthGate();
+
 

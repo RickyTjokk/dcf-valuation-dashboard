@@ -1,17 +1,22 @@
 /**
- * Shared 3-Layer Security Helper for Vercel Serverless AI Endpoints:
- * 1) Same-Origin / Host verification (blocks third-party cross-origin abuse)
- * 2) In-memory IP rate limiting (sliding window, max 20 req / 10 min)
- * 3) Optional AI_ACCESS_PIN verification (constant-time comparison)
+ * Shared 4-Layer Security Helper for Vercel Serverless Endpoints:
+ * 1) Full-App Passcode Session verification (Signed HttpOnly Cookie `dcf_session`)
+ * 2) Same-Origin / Host verification (blocks third-party cross-origin abuse)
+ * 3) In-memory IP rate limiting (sliding window for AI + brute-force lockout for auth)
+ * 4) Optional AI_ACCESS_PIN verification (constant-time comparison)
  */
 
 import crypto from 'node:crypto';
 
+export const SESSION_COOKIE_NAME = 'dcf_session';
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 20;
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_MAX_FAILURES = 5;
 const MAX_IMAGE_BASE64_BYTES = 4 * 1024 * 1024; // ~4 MB base64 limit
 
 const ipBuckets = new Map();
+const authFailureBuckets = new Map();
 
 export function getClientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
@@ -55,8 +60,105 @@ export function verifyOrigin(req) {
     }
   }
 
-  // Allow direct same-server calls only if no external origin was spoofed
   return true;
+}
+
+export function parseCookies(req) {
+  const raw = String(req?.headers?.cookie || '');
+  const out = {};
+  if (!raw) return out;
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(val);
+      } catch {
+        out[key] = val;
+      }
+    }
+  }
+  return out;
+}
+
+export function isAppProtected(env = process.env) {
+  return Boolean(env.APP_PASSCODE && String(env.APP_PASSCODE).trim().length > 0);
+}
+
+function deriveSessionSecret(passcode) {
+  return crypto
+    .createHmac('sha256', 'dcf-valuation-lab-session-key-v1')
+    .update(String(passcode))
+    .digest();
+}
+
+export function signSessionToken(passcode, ttlMs = 7 * 24 * 60 * 60 * 1000, now = Date.now()) {
+  const exp = Math.floor(now + ttlMs);
+  const payload = String(exp);
+  const sig = crypto.createHmac('sha256', deriveSessionSecret(passcode)).update(payload).digest('hex');
+  return `${payload}.${sig}`;
+}
+
+export function verifySessionToken(token, passcode, now = Date.now()) {
+  if (!token || !passcode) return false;
+  const parts = String(token).split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sigHex] = parts;
+  const exp = Number(payload);
+  if (!Number.isFinite(exp) || exp <= now) return false;
+
+  const expectedHex = crypto.createHmac('sha256', deriveSessionSecret(passcode)).update(payload).digest('hex');
+  const a = Buffer.from(sigHex, 'utf8');
+  const b = Buffer.from(expectedHex, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export function constantTimeEqual(aStr, bStr) {
+  const a = Buffer.from(String(aStr || ''), 'utf8');
+  const b = Buffer.from(String(bStr || ''), 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export function verifyAppSession(req, env = process.env, now = Date.now()) {
+  if (!isAppProtected(env)) {
+    return { ok: true, protected: false };
+  }
+  const passcode = String(env.APP_PASSCODE).trim();
+  const cookies = parseCookies(req);
+  const token = cookies[SESSION_COOKIE_NAME];
+  const valid = verifySessionToken(token, passcode, now);
+  return { ok: valid, protected: true };
+}
+
+export function checkAuthRateLimit(req, { limit = AUTH_MAX_FAILURES, windowMs = AUTH_WINDOW_MS, now = Date.now() } = {}) {
+  const ip = getClientIp(req);
+  const cutoff = now - windowMs;
+  const failures = (authFailureBuckets.get(ip) || []).filter((ts) => ts > cutoff);
+  authFailureBuckets.set(ip, failures);
+
+  if (failures.length >= limit) {
+    const oldest = failures[0];
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    return { ok: false, remainingAttempts: 0, retryAfterSec };
+  }
+  return { ok: true, remainingAttempts: limit - failures.length, retryAfterSec: 0 };
+}
+
+export function recordAuthFailure(req, { windowMs = AUTH_WINDOW_MS, now = Date.now() } = {}) {
+  const ip = getClientIp(req);
+  const cutoff = now - windowMs;
+  const failures = (authFailureBuckets.get(ip) || []).filter((ts) => ts > cutoff);
+  failures.push(now);
+  authFailureBuckets.set(ip, failures);
+  return Math.max(0, AUTH_MAX_FAILURES - failures.length);
+}
+
+export function clearAuthFailures(req) {
+  authFailureBuckets.delete(getClientIp(req));
 }
 
 export function checkRateLimit(req, { limit = RATE_MAX_REQUESTS, windowMs = RATE_WINDOW_MS, now = Date.now() } = {}) {
@@ -74,7 +176,6 @@ export function checkRateLimit(req, { limit = RATE_MAX_REQUESTS, windowMs = RATE
   timestamps.push(now);
   ipBuckets.set(ip, timestamps);
 
-  // Opportunistic cleanup to keep memory bounded
   if (ipBuckets.size > 500) {
     for (const [k, list] of ipBuckets.entries()) {
       if (!list.length || list[list.length - 1] <= cutoff) ipBuckets.delete(k);
@@ -99,14 +200,7 @@ export function verifyAiPin(req, env = process.env) {
     return { ok: false, required: true };
   }
 
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  if (a.length !== b.length) {
-    return { ok: false, required: true };
-  }
-
-  const match = crypto.timingSafeEqual(a, b);
-  return { ok: match, required: true };
+  return { ok: constantTimeEqual(provided, expected), required: true };
 }
 
 export function validateImagePayload(imageBase64, maxBytes = MAX_IMAGE_BASE64_BYTES) {
@@ -117,6 +211,16 @@ export function validateImagePayload(imageBase64, maxBytes = MAX_IMAGE_BASE64_BY
 export function enforceAiSecurity(req, res, { imageBase64 = '' } = {}) {
   if (!verifyOrigin(req)) {
     res.status(403).json({ ok: false, error: 'Origin tidak diizinkan.' });
+    return false;
+  }
+
+  const sessionCheck = verifyAppSession(req);
+  if (!sessionCheck.ok) {
+    res.status(401).json({
+      ok: false,
+      authRequired: true,
+      error: 'Sesi terkunci. Masukkan passcode untuk mengakses dashboard.',
+    });
     return false;
   }
 
@@ -154,4 +258,5 @@ export function enforceAiSecurity(req, res, { imageBase64 = '' } = {}) {
 
 export function __resetRateLimitForTests() {
   ipBuckets.clear();
+  authFailureBuckets.clear();
 }

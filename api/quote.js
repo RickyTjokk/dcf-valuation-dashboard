@@ -81,9 +81,16 @@ async function fetchFullQuote(symbol) {
   };
 }
 
+import { verifyAppSession } from './_security.js';
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
+  }
+
+  const sessionCheck = verifyAppSession(req);
+  if (!sessionCheck.ok) {
+    return res.status(401).json({ ok: false, authRequired: true, error: 'Sesi terkunci. Masukkan passcode.' });
   }
 
   const rawTicker = String(req.query.ticker || '').trim().toUpperCase();

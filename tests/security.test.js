@@ -103,3 +103,61 @@ test('runStartupMigration purges legacy client-side Gemini API key from localSto
   assert.equal(res.ok, true);
   assert.equal(storage.getItem('dcf_lab_gemini_key_v1'), null);
 });
+
+import {
+  SESSION_COOKIE_NAME,
+  parseCookies,
+  signSessionToken,
+  verifySessionToken,
+  verifyAppSession,
+  checkAuthRateLimit,
+  recordAuthFailure,
+  clearAuthFailures,
+} from '../api/_security.js';
+
+test('parseCookies parses cookie header cleanly', () => {
+  const parsed = parseCookies({ headers: { cookie: `${SESSION_COOKIE_NAME}=abc.def; foo=bar` } });
+  assert.equal(parsed[SESSION_COOKIE_NAME], 'abc.def');
+  assert.equal(parsed.foo, 'bar');
+});
+
+test('signSessionToken and verifySessionToken validate expiry and HMAC integrity', () => {
+  const now = 1_700_000_000_000;
+  const token = signSessionToken('my-secret-passcode', 60_000, now);
+  assert.equal(verifySessionToken(token, 'my-secret-passcode', now + 10_000), true);
+  assert.equal(verifySessionToken(token, 'wrong-passcode', now + 10_000), false);
+  assert.equal(verifySessionToken(token, 'my-secret-passcode', now + 120_000), false);
+  assert.equal(verifySessionToken(`${token}tampered`, 'my-secret-passcode', now + 10_000), false);
+});
+
+test('verifyAppSession allows when APP_PASSCODE is unset and enforces cookie when set', () => {
+  assert.deepEqual(verifyAppSession({ headers: {} }, {}), { ok: true, protected: false });
+  assert.deepEqual(verifyAppSession({ headers: {} }, { APP_PASSCODE: '123456' }), {
+    ok: false,
+    protected: true,
+  });
+
+  const now = 1_700_000_000_000;
+  const tok = signSessionToken('123456', 60_000, now);
+  const resValid = verifyAppSession(
+    { headers: { cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(tok)}` } },
+    { APP_PASSCODE: '123456' },
+    now + 1000
+  );
+  assert.deepEqual(resValid, { ok: true, protected: true });
+});
+
+test('checkAuthRateLimit locks out IP after 5 failed passcode attempts', () => {
+  __resetRateLimitForTests();
+  const req = { headers: { 'x-forwarded-for': '198.51.100.77' } };
+  for (let i = 0; i < 5; i++) {
+    assert.equal(checkAuthRateLimit(req, { now: 1000 + i }).ok, true);
+    recordAuthFailure(req, { now: 1000 + i });
+  }
+  const locked = checkAuthRateLimit(req, { now: 2000 });
+  assert.equal(locked.ok, false);
+  assert.ok(locked.retryAfterSec > 0);
+  clearAuthFailures(req);
+  assert.equal(checkAuthRateLimit(req, { now: 3000 }).ok, true);
+  __resetRateLimitForTests();
+});

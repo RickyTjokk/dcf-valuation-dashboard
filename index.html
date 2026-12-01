@@ -17,7 +17,38 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/styles.css" />
 </head>
-<body>
+<body data-auth="checking">
+  <!-- FULL-APP PASSCODE LOCK SCREEN (SERVER-VERIFIED VIA APP_PASSCODE) -->
+  <div id="appLockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="lock-card">
+      <div class="lock-logo">DCF</div>
+      <div class="lock-pill"><span class="hero-live-dot"></span> Akses Pribadi Terlindungi</div>
+      <h1 id="lockTitle" class="lock-title">DCF Valuation Lab</h1>
+      <p class="lock-sub">Masukkan passcode pribadi untuk membuka kalkulator valuasi, Watchlist &amp; fitur Gemini AI.</p>
+
+      <form id="formAppLock" class="lock-form">
+        <div class="lock-field">
+          <label for="inpAppPasscode">Passcode Akses</label>
+          <div class="lock-input-wrap">
+            <input id="inpAppPasscode" type="password" autocomplete="current-password" required placeholder="Masukkan passcode..." />
+            <button id="btnTogglePasscodeVis" type="button" class="lock-eye-btn" aria-label="Tampilkan atau sembunyikan passcode">&#128065;</button>
+          </div>
+        </div>
+
+        <label class="lock-remember">
+          <input id="chkRememberDevice" type="checkbox" checked />
+          <span>Ingat perangkat ini selama 7 hari</span>
+        </label>
+
+        <div id="lockErrorMsg" class="lock-error hidden" role="alert"></div>
+
+        <button id="btnUnlockApp" type="submit" class="lock-submit-btn">Buka Dashboard &rarr;</button>
+      </form>
+
+      <div class="lock-foot">Diverifikasi server via Signed HttpOnly Cookie &bull; Anti Brute-Force</div>
+    </div>
+  </div>
+
   <div class="hero-atmosphere">
     <div class="hero-atmo-inner">
       <!-- FLOATING TRANSLUCENT TOPBAR -->
@@ -84,6 +115,9 @@
               </button>
               <button id="btnTheme" type="button" class="icon-btn glass-icon-btn" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
                 <svg id="themeIcon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              </button>
+              <button id="btnLockApp" type="button" class="icon-btn glass-icon-btn hidden" title="Kunci Dashboard" aria-label="Kunci Dashboard">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </button>
             </div>
           </div>

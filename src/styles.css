@@ -3059,3 +3059,214 @@ html.dark .btn-spotlight-ai {
     color: rgba(255, 255, 255, 0.78);
   }
 }
+
+/* =========================================================================
+   FULL-APP PASSCODE LOCK SCREEN (TEAL GLASS)
+   ========================================================================= */
+body[data-auth="checking"] .hero-atmosphere,
+body[data-auth="checking"] .app-shell,
+body[data-auth="checking"] .mobile-tab-bar,
+body[data-auth="locked"] .hero-atmosphere,
+body[data-auth="locked"] .app-shell,
+body[data-auth="locked"] .mobile-tab-bar {
+  display: none !important;
+}
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(45, 212, 191, 0.22), transparent 46%),
+    radial-gradient(circle at 82% 84%, rgba(139, 92, 246, 0.18), transparent 48%),
+    linear-gradient(155deg, #0b232b 0%, #133d47 48%, #1e5762 100%);
+  color: #ffffff;
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 400px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-radius: 26px;
+  padding: 32px 26px 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 28px 60px -20px rgba(4, 15, 20, 0.65);
+  text-align: center;
+}
+
+.lock-card.shake {
+  animation: lockShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes lockShake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+
+.lock-logo {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #133d47;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.18);
+  border: 1px solid rgba(110, 231, 183, 0.34);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.lock-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.lock-sub {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.45;
+}
+
+.lock-form {
+  text-align: left;
+}
+
+.lock-field {
+  margin-bottom: 14px;
+}
+
+.lock-field label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 6px;
+}
+
+.lock-input-wrap {
+  position: relative;
+}
+
+.lock-input-wrap input {
+  width: 100%;
+  padding: 12px 44px 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(8, 25, 31, 0.44);
+  color: #ffffff;
+  font-size: 15px;
+  font-family: inherit;
+  letter-spacing: 0.08em;
+  outline: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.lock-input-wrap input:focus {
+  border-color: #5eead4;
+  background: rgba(8, 25, 31, 0.62);
+}
+
+.lock-input-wrap input::placeholder {
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.lock-eye-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.76);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 14px;
+}
+
+.lock-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.84);
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.lock-remember input {
+  accent-color: #14b8a6;
+  width: 15px;
+  height: 15px;
+}
+
+.lock-error {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(244, 63, 94, 0.24);
+  border: 1px solid rgba(253, 164, 175, 0.38);
+  color: #fecdd3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lock-submit-btn {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 999px;
+  border: none;
+  background: #ffffff;
+  color: #133d47;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+  transition: transform 140ms ease, background-color 160ms ease;
+}
+
+.lock-submit-btn:hover {
+  background: #f0fdfa;
+}
+
+.lock-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.lock-foot {
+  margin-top: 16px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.62);
+}
